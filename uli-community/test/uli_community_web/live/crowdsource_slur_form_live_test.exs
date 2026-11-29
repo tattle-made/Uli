@@ -132,18 +132,18 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       |> assert_has(
         "#contribution-sort-button[aria-expanded='false'][aria-controls='contribution-sort-menu']"
       )
-      |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Newest First")
-      |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Oldest First")
+      |> assert_has("#contribution-sort-menu button", text: "Newest First")
+      |> assert_has("#contribution-sort-menu button", text: "Oldest First")
     end
 
-    test "marks only the current choice as checked", %{conn: conn} do
+    test "marks only the current choice as selected", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Newest First")
-      |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='true']", text: "Newest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='false']", text: "Oldest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Oldest First")
-      |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Newest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='true']", text: "Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='false']", text: "Newest First")
     end
 
     test "keeps every contribution when the order changes", %{conn: conn} do

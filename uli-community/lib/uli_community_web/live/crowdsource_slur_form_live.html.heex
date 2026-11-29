@@ -52,7 +52,6 @@
               phx-click={toggle_sort_menu()}
               aria-controls="contribution-sort-menu"
               aria-expanded="false"
-              aria-haspopup="menu"
               class="inline-flex h-[34px] items-center gap-[6px] rounded-full border border-black/50 px-[10px] text-xs text-[#4e1818] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               <svg
@@ -91,14 +90,11 @@
 
             <div
               id="contribution-sort-menu"
-              role="menu"
-              aria-label="Sort contributions"
               class="hidden absolute right-0 z-20 mt-2 w-full min-w-max overflow-hidden rounded-[10px] border border-black/20 bg-[#efe2d2] py-1 shadow-sm"
             >
               <button
                 type="button"
-                role="menuitemradio"
-                aria-checked={to_string(@sort_by == :newest)}
+                aria-pressed={to_string(@sort_by == :newest)}
                 phx-click={hide_sort_menu() |> JS.push("sort")}
                 phx-value-sort="newest"
                 class={[
@@ -111,8 +107,7 @@
               </button>
               <button
                 type="button"
-                role="menuitemradio"
-                aria-checked={to_string(@sort_by == :oldest)}
+                aria-pressed={to_string(@sort_by == :oldest)}
                 phx-click={hide_sort_menu() |> JS.push("sort")}
                 phx-value-sort="oldest"
                 class={[
