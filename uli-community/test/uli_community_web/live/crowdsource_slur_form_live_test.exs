@@ -89,15 +89,7 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
   end
 
   describe "sorting my contributions" do
-    test "opens a rounded menu styled like the sort pill", %{conn: conn} do
-      conn
-      |> visit(~p"/contribute-slur")
-      |> click_button("button#contribution-sort-button", "Sort: Newest First")
-      |> assert_has("#contribution-sort-menu")
-      |> assert_has("#contribution-sort-menu button.text-xs.font-medium", text: "Oldest First")
-    end
-
-    test "shows the oldest contribution first when oldest first is selected", %{conn: conn, user: user} do
+    setup %{user: user} do
       older_slur =
         crowdsourced_slur_fixture(%{
           contributor_user_id: user.id,
@@ -120,11 +112,73 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       |> Ecto.Changeset.change(inserted_at: DateTime.add(now, 60, :second))
       |> Repo.update!()
 
+      %{older_slur: older_slur}
+    end
+
+    test "switches the list between newest and oldest first", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> click_button("button#contribution-sort-button", "Sort: Newest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> assert_has(".space-y-2 > a:first-child", text: "Older test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
+      |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
+      |> click_button("#contribution-sort-button", "Sort: Oldest First")
+      |> click_button("#contribution-sort-menu button", "Newest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+    end
+
+    test "opens the menu from the button and closes it after a choice", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> refute_has("#contribution-sort-menu")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Newest First")
+      |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Oldest First")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> refute_has("#contribution-sort-menu")
+    end
+
+    test "closes the menu when the button is clicked again", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> assert_has("#contribution-sort-menu")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> refute_has("#contribution-sort-menu")
+    end
+
+    test "marks only the current choice as checked", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Newest First")
+      |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Oldest First")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> click_button("#contribution-sort-button", "Sort: Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Newest First")
+    end
+
+    test "keeps every contribution when the order changes", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-count", text: "2 Contributions")
+      |> assert_has("#my-contributions-list a", count: 2)
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-count", text: "2 Contributions")
+      |> assert_has("#my-contributions-list a", count: 2)
+    end
+
+    test "sorts the list on the edit page too", %{conn: conn, older_slur: older_slur} do
+      conn
+      |> visit(~p"/contribute-slur/#{older_slur.id}")
+      |> assert_has("h1", text: "Edit Slur")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
     end
   end
 

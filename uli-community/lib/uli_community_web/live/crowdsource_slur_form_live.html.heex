@@ -39,7 +39,10 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div class="inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#d7cbbd] px-5 text-xs font-bold text-[#787169]">
+          <div
+            id="my-contributions-count"
+            class="inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#d7cbbd] px-5 text-xs font-bold text-[#787169]"
+          >
             {length(@my_contributions)} Contributions
           </div>
           <div class="relative" phx-click-away="close-sort-menu">
@@ -96,7 +99,7 @@
               <button
                 type="button"
                 role="menuitemradio"
-                aria-checked={@sort_by == :newest}
+                aria-checked={to_string(@sort_by == :newest)}
                 phx-click="sort"
                 phx-value-sort="newest"
                 class={[
@@ -110,7 +113,7 @@
               <button
                 type="button"
                 role="menuitemradio"
-                aria-checked={@sort_by == :oldest}
+                aria-checked={to_string(@sort_by == :oldest)}
                 phx-click="sort"
                 phx-value-sort="oldest"
                 class={[
@@ -126,7 +129,7 @@
         </div>
         <div class="border-t border-[#d7cbbd] mb-4"></div>
 
-        <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
+        <div id="my-contributions-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
           <p :if={@my_contributions == []} class="text-sm text-gray-500">
             You haven't added any slurs yet.
           </p>
