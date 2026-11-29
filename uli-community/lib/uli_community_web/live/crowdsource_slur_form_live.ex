@@ -87,7 +87,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
       case sort_value do
         "newest" -> :newest
         "oldest" -> :oldest
-        _ -> :newest
       end
 
     {:noreply,
@@ -95,10 +94,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
      |> assign(:sort_by, sort_by)
      |> assign(:sort_menu_open, false)
      |> sort_my_contributions()}
-  end
-
-  def handle_event("sort", _params, socket) do
-    {:noreply, socket}
   end
 
   @impl true
