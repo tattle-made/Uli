@@ -94,7 +94,7 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
      socket
      |> assign(:sort_by, sort_by)
      |> assign(:sort_menu_open, false)
-     |> assign_visible_contributions()}
+     |> sort_my_contributions()}
   end
 
   def handle_event("sort", _params, socket) do
@@ -150,10 +150,10 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     |> assign(:my_contributions, slurs)
     |> assign(:sort_by, :newest)
     |> assign(:sort_menu_open, false)
-    |> assign_visible_contributions()
+    |> sort_my_contributions()
   end
 
-  defp assign_visible_contributions(socket) do
+  defp sort_my_contributions(socket) do
     direction =
       case socket.assigns.sort_by do
         :newest -> {:desc, DateTime}
@@ -161,7 +161,7 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
       end
 
     sorted = Enum.sort_by(socket.assigns.my_contributions, & &1.inserted_at, direction)
-    assign(socket, :visible_contributions, sorted)
+    assign(socket, :my_contributions, sorted)
   end
 
   defp assign_form(socket, %CrowdsourcedSlur{} = slur) do

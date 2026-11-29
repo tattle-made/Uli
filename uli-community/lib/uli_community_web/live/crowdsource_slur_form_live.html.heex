@@ -40,7 +40,7 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#d7cbbd] px-5 text-xs font-bold text-[#787169]">
-            {length(@visible_contributions)} Contributions
+            {length(@my_contributions)} Contributions
           </div>
           <div class="relative" phx-click-away="close-sort-menu">
             <button
@@ -127,11 +127,11 @@
         <div class="border-t border-[#d7cbbd] mb-4"></div>
 
         <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
-          <p :if={@visible_contributions == []} class="text-sm text-gray-500">
+          <p :if={@my_contributions == []} class="text-sm text-gray-500">
             You haven't added any slurs yet.
           </p>
           <.link
-            :for={contribution <- @visible_contributions}
+            :for={contribution <- @my_contributions}
             href={~p"/contribute-slur/#{contribution.id}"}
             class={[
               "block rounded-[10px] px-5 py-3 text-[17px] font-bold",
