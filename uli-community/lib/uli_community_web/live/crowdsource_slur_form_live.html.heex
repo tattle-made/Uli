@@ -95,7 +95,9 @@
               <button
                 type="button"
                 aria-pressed={to_string(@sort_by == :newest)}
-                phx-click={hide_sort_menu() |> JS.push("sort")}
+                phx-click={
+                  hide_sort_menu() |> JS.focus(to: "#contribution-sort-button") |> JS.push("sort")
+                }
                 phx-value-sort="newest"
                 class={[
                   "flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#4e1818] hover:bg-white/50 focus-visible:bg-white/50 focus-visible:outline-none",
@@ -108,7 +110,9 @@
               <button
                 type="button"
                 aria-pressed={to_string(@sort_by == :oldest)}
-                phx-click={hide_sort_menu() |> JS.push("sort")}
+                phx-click={
+                  hide_sort_menu() |> JS.focus(to: "#contribution-sort-button") |> JS.push("sort")
+                }
                 phx-value-sort="oldest"
                 class={[
                   "flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#4e1818] hover:bg-white/50 focus-visible:bg-white/50 focus-visible:outline-none",
