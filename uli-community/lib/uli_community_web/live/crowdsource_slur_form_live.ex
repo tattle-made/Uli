@@ -147,11 +147,15 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
   defp sort_my_contributions(socket) do
     direction =
       case socket.assigns.sort_by do
-        :newest -> {:desc, DateTime}
-        :oldest -> {:asc, DateTime}
+        :newest -> :desc
+        :oldest -> :asc
       end
 
-    sorted = Enum.sort_by(socket.assigns.my_contributions, & &1.inserted_at, direction)
+    sorted =
+      socket.assigns.my_contributions
+      |> Enum.sort_by(& &1.id, direction)
+      |> Enum.sort_by(& &1.inserted_at, {direction, DateTime})
+
     assign(socket, :my_contributions, sorted)
   end
 

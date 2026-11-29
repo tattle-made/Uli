@@ -166,6 +166,28 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
     end
   end
 
+  describe "sorting contributions saved in the same second" do
+    setup %{user: user} do
+      same_second = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      for label <- ["First tied contribution", "Second tied contribution"] do
+        crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: label})
+        |> Ecto.Changeset.change(inserted_at: same_second)
+        |> Repo.update!()
+      end
+
+      :ok
+    end
+
+    test "orders them by creation in both directions", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list a:first-child", text: "Second tied contribution")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "First tied contribution")
+    end
+  end
+
   defp create_slur(session, slur) do
     within(session, "#slur-submission-form", fn form ->
       form
