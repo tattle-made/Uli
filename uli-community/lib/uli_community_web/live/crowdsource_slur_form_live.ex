@@ -65,7 +65,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     end
   end
 
-  @impl true
   def handle_event("delete", _params, socket) do
     slur = socket.assigns.slur
 
@@ -81,7 +80,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     end
   end
 
-  @impl true
   def handle_event("sort", %{"sort" => sort_value}, socket) do
     sort_by =
       case sort_value do
@@ -96,12 +94,10 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
      |> sort_my_contributions()}
   end
 
-  @impl true
   def handle_event("toggle-sort-menu", _params, socket) do
     {:noreply, update(socket, :sort_menu_open, &(!&1))}
   end
 
-  @impl true
   def handle_event("close-sort-menu", _params, socket) do
     {:noreply, assign(socket, :sort_menu_open, false)}
   end
