@@ -90,16 +90,7 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     {:noreply,
      socket
      |> assign(:sort_by, sort_by)
-     |> assign(:sort_menu_open, false)
      |> sort_my_contributions()}
-  end
-
-  def handle_event("toggle-sort-menu", _params, socket) do
-    {:noreply, update(socket, :sort_menu_open, &(!&1))}
-  end
-
-  def handle_event("close-sort-menu", _params, socket) do
-    {:noreply, assign(socket, :sort_menu_open, false)}
   end
 
   defp create_slur(slur_params, socket) do
@@ -140,8 +131,17 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     socket
     |> assign(:my_contributions, slurs)
     |> assign(:sort_by, :newest)
-    |> assign(:sort_menu_open, false)
     |> sort_my_contributions()
+  end
+
+  defp toggle_sort_menu do
+    JS.toggle_class("hidden", to: "#contribution-sort-menu")
+    |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "#contribution-sort-button")
+  end
+
+  defp hide_sort_menu do
+    JS.add_class("hidden", to: "#contribution-sort-menu")
+    |> JS.set_attribute({"aria-expanded", "false"}, to: "#contribution-sort-button")
   end
 
   defp sort_my_contributions(socket) do

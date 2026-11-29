@@ -119,43 +119,29 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       conn
       |> visit(~p"/contribute-slur")
       |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
       |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
       |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
-      |> click_button("#contribution-sort-button", "Sort: Oldest First")
       |> click_button("#contribution-sort-menu button", "Newest First")
       |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
     end
 
-    test "opens the menu from the button and closes it after a choice", %{conn: conn} do
+    test "renders a collapsed menu button that controls both options", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> refute_has("#contribution-sort-menu")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
+      |> assert_has(
+        "#contribution-sort-button[aria-expanded='false'][aria-controls='contribution-sort-menu']"
+      )
       |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Newest First")
       |> assert_has("#contribution-sort-menu [role='menuitemradio']", text: "Oldest First")
-      |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> refute_has("#contribution-sort-menu")
-    end
-
-    test "closes the menu when the button is clicked again", %{conn: conn} do
-      conn
-      |> visit(~p"/contribute-slur")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
-      |> assert_has("#contribution-sort-menu")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
-      |> refute_has("#contribution-sort-menu")
     end
 
     test "marks only the current choice as checked", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
       |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Newest First")
       |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Oldest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> click_button("#contribution-sort-button", "Sort: Oldest First")
       |> assert_has("#contribution-sort-menu [aria-checked='true']", text: "Oldest First")
       |> assert_has("#contribution-sort-menu [aria-checked='false']", text: "Newest First")
     end
@@ -165,7 +151,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       |> visit(~p"/contribute-slur")
       |> assert_has("#my-contributions-count", text: "2 Contributions")
       |> assert_has("#my-contributions-list a", count: 2)
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
       |> assert_has("#my-contributions-count", text: "2 Contributions")
       |> assert_has("#my-contributions-list a", count: 2)
@@ -176,7 +161,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       |> visit(~p"/contribute-slur/#{older_slur.id}")
       |> assert_has("h1", text: "Edit Slur")
       |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
-      |> click_button("#contribution-sort-button", "Sort: Newest First")
       |> click_button("#contribution-sort-menu button", "Oldest First")
       |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
     end
