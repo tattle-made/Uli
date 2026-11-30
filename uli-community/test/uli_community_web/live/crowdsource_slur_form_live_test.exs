@@ -88,6 +88,106 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
     end
   end
 
+  describe "sorting my contributions" do
+    setup %{user: user} do
+      older_slur =
+        crowdsourced_slur_fixture(%{
+          contributor_user_id: user.id,
+          label: "Older test contribution"
+        })
+
+      newer_slur =
+        crowdsourced_slur_fixture(%{
+          contributor_user_id: user.id,
+          label: "Newer test contribution"
+        })
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      older_slur
+      |> Ecto.Changeset.change(inserted_at: DateTime.add(now, -60, :second))
+      |> Repo.update!()
+
+      newer_slur
+      |> Ecto.Changeset.change(inserted_at: DateTime.add(now, 60, :second))
+      |> Repo.update!()
+
+      %{older_slur: older_slur}
+    end
+
+    test "switches the list between newest and oldest first", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
+      |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
+      |> click_button("#contribution-sort-menu button", "Newest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+    end
+
+    test "renders a collapsed menu button that controls both options", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has(
+        "#contribution-sort-button[aria-expanded='false'][aria-controls='contribution-sort-menu']"
+      )
+      |> assert_has("#contribution-sort-menu button", text: "Newest First")
+      |> assert_has("#contribution-sort-menu button", text: "Oldest First")
+    end
+
+    test "marks only the current choice as selected", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#contribution-sort-menu [aria-pressed='true']", text: "Newest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='false']", text: "Oldest First")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='true']", text: "Oldest First")
+      |> assert_has("#contribution-sort-menu [aria-pressed='false']", text: "Newest First")
+    end
+
+    test "keeps every contribution when the order changes", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-count", text: "2 Contributions")
+      |> assert_has("#my-contributions-list a", count: 2)
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-count", text: "2 Contributions")
+      |> assert_has("#my-contributions-list a", count: 2)
+    end
+
+    test "sorts the list on the edit page too", %{conn: conn, older_slur: older_slur} do
+      conn
+      |> visit(~p"/contribute-slur/#{older_slur.id}")
+      |> assert_has("h1", text: "Edit Slur")
+      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
+    end
+  end
+
+  describe "sorting contributions saved in the same second" do
+    setup %{user: user} do
+      same_second = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      for label <- ["First tied contribution", "Second tied contribution"] do
+        crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: label})
+        |> Ecto.Changeset.change(inserted_at: same_second)
+        |> Repo.update!()
+      end
+
+      :ok
+    end
+
+    test "orders them by creation in both directions", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list a:first-child", text: "Second tied contribution")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "First tied contribution")
+    end
+  end
+
   defp create_slur(session, slur) do
     within(session, "#slur-submission-form", fn form ->
       form

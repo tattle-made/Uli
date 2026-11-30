@@ -65,7 +65,6 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     end
   end
 
-  @impl true
   def handle_event("delete", _params, socket) do
     slur = socket.assigns.slur
 
@@ -79,6 +78,19 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Failed to delete slur")}
     end
+  end
+
+  def handle_event("sort", %{"sort" => sort_value}, socket) do
+    sort_by =
+      case sort_value do
+        "newest" -> :newest
+        "oldest" -> :oldest
+      end
+
+    {:noreply,
+     socket
+     |> assign(:sort_by, sort_by)
+     |> sort_my_contributions()}
   end
 
   defp create_slur(slur_params, socket) do
@@ -115,7 +127,36 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
 
   defp assign_my_contributions(socket, user) do
     {:ok, slurs} = UserContribution.get_crowdsourced_slur_by_user(user.id)
-    assign(socket, :my_contributions, slurs)
+
+    socket
+    |> assign(:my_contributions, slurs)
+    |> assign(:sort_by, :newest)
+    |> sort_my_contributions()
+  end
+
+  defp toggle_sort_menu do
+    JS.toggle_class("hidden", to: "#contribution-sort-menu")
+    |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "#contribution-sort-button")
+  end
+
+  defp hide_sort_menu do
+    JS.add_class("hidden", to: "#contribution-sort-menu")
+    |> JS.set_attribute({"aria-expanded", "false"}, to: "#contribution-sort-button")
+  end
+
+  defp sort_my_contributions(socket) do
+    direction =
+      case socket.assigns.sort_by do
+        :newest -> :desc
+        :oldest -> :asc
+      end
+
+    sorted =
+      socket.assigns.my_contributions
+      |> Enum.sort_by(& &1.id, direction)
+      |> Enum.sort_by(& &1.inserted_at, {direction, DateTime})
+
+    assign(socket, :my_contributions, sorted)
   end
 
   defp assign_form(socket, %CrowdsourcedSlur{} = slur) do
