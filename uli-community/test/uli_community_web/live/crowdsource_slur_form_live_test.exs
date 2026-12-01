@@ -90,16 +90,17 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
 
   describe "sorting my contributions" do
     setup %{user: user} do
+      # older_slur = "Idiot", newer_slur = "moron"
       older_slur =
         crowdsourced_slur_fixture(%{
           contributor_user_id: user.id,
-          label: "Older test contribution"
+          label: "Idiot"
         })
 
       newer_slur =
         crowdsourced_slur_fixture(%{
           contributor_user_id: user.id,
-          label: "Newer test contribution"
+          label: "moron"
         })
 
       now = DateTime.utc_now() |> DateTime.truncate(:second)
@@ -118,12 +119,12 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
     test "switches the list between newest and oldest first", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "moron")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "Idiot")
       |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
       |> click_button("#contribution-sort-menu button", "Newest First")
-      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "moron")
     end
 
     test "renders a collapsed menu button that controls both options", %{conn: conn} do
@@ -160,9 +161,9 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       conn
       |> visit(~p"/contribute-slur/#{older_slur.id}")
       |> assert_has("h1", text: "Edit Slur")
-      |> assert_has("#my-contributions-list a:first-child", text: "Newer test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "moron")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> assert_has("#my-contributions-list a:first-child", text: "Older test contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "Idiot")
     end
   end
 
@@ -170,7 +171,8 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
     setup %{user: user} do
       same_second = DateTime.utc_now() |> DateTime.truncate(:second)
 
-      for label <- ["First tied contribution", "Second tied contribution"] do
+      # Inserted in this order: "Idiot" first, "moron" second
+      for label <- ["Idiot", "moron"] do
         crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: label})
         |> Ecto.Changeset.change(inserted_at: same_second)
         |> Repo.update!()
@@ -182,10 +184,109 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
     test "orders them by creation in both directions", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
-      |> assert_has("#my-contributions-list a:first-child", text: "Second tied contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "moron")
       |> click_button("#contribution-sort-menu button", "Oldest First")
-      |> assert_has("#my-contributions-list a:first-child", text: "First tied contribution")
+      |> assert_has("#my-contributions-list a:first-child", text: "Idiot")
     end
+  end
+
+  describe "my contributions list" do
+    test "tells a user with no slurs that they haven't added any", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list p", text: "You haven't added any slurs yet.")
+      |> refute_has("#my-contributions-list p", text: "No contributions match")
+    end
+  end
+
+  describe "searching my contributions" do
+    setup %{user: user} do
+      %{
+        idiot: crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: "Idiot"}),
+        moron: crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: "moron"})
+      }
+    end
+
+    test "filters the sidebar list by the search term, ignoring case", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list a", text: "Idiot")
+      |> assert_has("#my-contributions-list a", text: "moron")
+      |> search("idiot")
+      |> assert_has("#my-contributions-list a", text: "Idiot")
+      |> refute_has("#my-contributions-list a", text: "moron")
+    end
+
+    test "clearing the search restores the full list", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> search("idiot")
+      |> refute_has("#my-contributions-list a", text: "moron")
+      |> search("")
+      |> assert_has("#my-contributions-list a", text: "moron")
+    end
+
+    test "keeps the edited slur visible when the search does not match it", %{
+      conn: conn,
+      moron: moron
+    } do
+      conn
+      |> visit(~p"/contribute-slur/#{moron.id}")
+      |> assert_has("h1", text: "Edit Slur")
+      |> search("idiot")
+      |> assert_has("#my-contributions-list a", text: "Idiot")
+      |> assert_has("#my-contributions-list a", text: "moron")
+    end
+
+    test "does not count the pinned edited slur as a search match", %{
+      conn: conn,
+      moron: moron
+    } do
+      conn
+      |> visit(~p"/contribute-slur/#{moron.id}")
+      |> search("fool")
+      |> assert_has("#my-contributions-count", text: "0 Contributions")
+      |> assert_has("#my-contributions-list p", text: ~s(No contributions match "fool".))
+      |> assert_has("#my-contributions-list a", text: "moron")
+    end
+
+    test "keeps the chosen sort order after searching", %{conn: conn, user: user} do
+      crowdsourced_slur_fixture(%{contributor_user_id: user.id, label: "idiotic"})
+
+      conn
+      |> visit(~p"/contribute-slur")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> search("idiot")
+      |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "Idiot")
+      |> click_button("#contribution-sort-menu button", "Newest First")
+      |> assert_has("#my-contributions-list a:first-child", text: "idiotic")
+    end
+
+    test "says no contributions match when the search finds nothing", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> search("fool")
+      |> assert_has("#my-contributions-list p", text: ~s(No contributions match "fool".))
+      |> refute_has("#my-contributions-list p", text: "You haven't added any slurs yet.")
+    end
+
+    test "treats a whitespace-only search as an empty search", %{conn: conn} do
+      conn
+      |> visit(~p"/contribute-slur")
+      |> search("   ")
+      |> assert_has("#my-contributions-list a", text: "Idiot")
+      |> assert_has("#my-contributions-list a", text: "moron")
+      |> refute_has("#my-contributions-list p", text: "No contributions match")
+    end
+  end
+
+  defp search(session, term) do
+    within(session, "#contributions-search-form", fn form ->
+      form
+      |> fill_in("Search my contributions", with: term)
+      |> submit()
+    end)
   end
 
   defp create_slur(session, slur) do
