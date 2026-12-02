@@ -113,7 +113,7 @@
         <div id="my-contributions-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
           <.link
             :for={contribution <- @my_contributions}
-            href={~p"/contribute-slur/#{contribution.id}"}
+            patch={~p"/contribute-slur/#{contribution.id}"}
             class={[
               "block rounded-lg px-5 py-3 text-sm font-semibold transition-all duration-150",
               if(@slur && contribution.id == @slur.id,

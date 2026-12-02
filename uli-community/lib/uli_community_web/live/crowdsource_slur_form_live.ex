@@ -10,42 +10,53 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
   @sort_options [newest: "Newest First", oldest: "Oldest First"]
 
   @impl true
-  def mount(params, _session, socket) do
+  def mount(_params, _session, socket) do
     user = socket.assigns.current_user
     socket = assign(socket, sort_by: :newest, sort_options: @sort_options)
 
     if user do
-      case params do
-        %{"id" => id} ->
-          # Edit mode
-          slur = Repo.get(CrowdsourcedSlur, id)
-
-          if slur && slur.contributor_user_id == user.id do
-            {:ok,
-             socket
-             |> assign(:page_title, "Edit Slur")
-             |> assign(:slur, slur)
-             |> assign(:mode, :edit)
-             |> assign(:language_options, Languages.select_options())
-             |> assign_my_contributions(user)
-             |> assign_form(slur)}
-          else
-            {:ok, redirect(socket, to: "/crowdsource-contributions")}
-          end
-
-        _ ->
-          # Create mode
-          {:ok,
-           socket
-           |> assign(:page_title, "Add Slur")
-           |> assign(:slur, nil)
-           |> assign(:mode, :create)
-           |> assign(:language_options, Languages.select_options())
-           |> assign_my_contributions(user)
-           |> assign_form(%CrowdsourcedSlur{})}
-      end
+      {:ok,
+       socket
+       |> assign(:contributions_search, "")
+       |> assign(:language_options, Languages.select_options())}
     else
       {:ok, redirect(socket, to: "/users/log_in")}
+    end
+  end
+
+  # Runs after mount and on every `<.link patch>`. mount does not re-run on a
+  # patch, so search and sort assigns are kept.
+  @impl true
+  def handle_params(params, _url, socket) do
+    user = socket.assigns.current_user
+    search = socket.assigns.contributions_search
+
+    case params do
+      %{"id" => id} ->
+        # Edit mode
+        slur = Repo.get(CrowdsourcedSlur, id)
+
+        if slur && slur.contributor_user_id == user.id do
+          {:noreply,
+           socket
+           |> assign(:page_title, "Edit Slur")
+           |> assign(:slur, slur)
+           |> assign(:mode, :edit)
+           |> assign_my_contributions(user, search)
+           |> assign_form(slur)}
+        else
+          {:noreply, redirect(socket, to: "/crowdsource-contributions")}
+        end
+
+      _ ->
+        # Create mode
+        {:noreply,
+         socket
+         |> assign(:page_title, "Add Slur")
+         |> assign(:slur, nil)
+         |> assign(:mode, :create)
+         |> assign_my_contributions(user, search)
+         |> assign_form(%CrowdsourcedSlur{})}
     end
   end
 

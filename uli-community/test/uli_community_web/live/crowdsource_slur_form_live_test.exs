@@ -263,6 +263,20 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       |> assert_has("#my-contributions-list a:first-child", text: "idiotic")
     end
 
+    test "keeps search and sort when switching to another contribution", %{
+      conn: conn,
+      idiot: idiot
+    } do
+      conn
+      |> visit(~p"/contribute-slur/#{idiot.id}")
+      |> click_button("#contribution-sort-menu button", "Oldest First")
+      |> search("o")
+      |> click_link("#my-contributions-list a", "moron")
+      |> assert_has("h1", text: "Edit Slur")
+      |> assert_has("#contributions-search-input[value='o']")
+      |> assert_has("#contribution-sort-button", text: "Sort: Oldest First")
+    end
+
     test "says no contributions match when the search finds nothing", %{conn: conn} do
       conn
       |> visit(~p"/contribute-slur")
