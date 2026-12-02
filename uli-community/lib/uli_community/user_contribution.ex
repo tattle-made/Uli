@@ -66,9 +66,8 @@ defmodule UliCommunity.UserContribution do
 
   defp apply_sorting(query, search_params) do
     case Keyword.get(search_params, :sort) do
-      "oldest" -> order_by(query, [s], asc: s.inserted_at)
-      "newest" -> order_by(query, [s], desc: s.inserted_at)
-      _ -> order_by(query, [s], desc: s.inserted_at)
+      "oldest" -> order_by(query, [s], asc: s.inserted_at, asc: s.id)
+      _newest -> order_by(query, [s], desc: s.inserted_at, desc: s.id)
     end
   end
 
@@ -314,9 +313,12 @@ defmodule UliCommunity.UserContribution do
     CrowdsourcedSlur.changeset(crowdsourced_slur, attrs)
   end
 
-  def get_crowdsourced_slur_by_user(contributor_user_id) do
+  def list_crowdsourced_slurs_by_user(contributor_user_id, search_params \\ []) do
     slurs =
-      Repo.all(from(s in CrowdsourcedSlur, where: s.contributor_user_id == ^contributor_user_id))
+      from(s in CrowdsourcedSlur, where: s.contributor_user_id == ^contributor_user_id)
+      |> filter_by_search(search_params)
+      |> apply_sorting(search_params)
+      |> Repo.all()
 
     {:ok, slurs}
   end
