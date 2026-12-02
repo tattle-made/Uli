@@ -79,6 +79,16 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
       refute Repo.get(CrowdsourcedSlur, slur.id)
     end
 
+    test "wires the unsaved-changes warning to the form", %{conn: conn, slur: slur} do
+      conn
+      |> visit(~p"/contribute-slur/#{slur.id}")
+      |> assert_has(
+        "#slur-submission-form[phx-hook='UnsavedChangesHook'][data-slur-id='#{slur.id}']"
+      )
+      |> assert_has("#unsaved-changes-modal", text: "Discard unsaved changes?")
+      |> assert_has("a[data-guard-unsaved]", text: "Add Slur")
+    end
+
     test "sends the user away from someone else's slur", %{conn: conn} do
       other_slur = crowdsourced_slur_fixture(%{contributor_user_id: user_fixture().id})
 

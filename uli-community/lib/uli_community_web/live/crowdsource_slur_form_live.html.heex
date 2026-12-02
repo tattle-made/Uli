@@ -10,6 +10,7 @@
           </div>
           <.link
             href={~p"/contribute-slur"}
+            data-guard-unsaved
             class="inline-flex h-12 w-25 shrink-0 items-center justify-center gap-2.5 rounded-md border border-black/10 bg-black px-2.5 text-xs font-bold text-[#fdf6ed] transition-all duration-150 hover:bg-gray-800 hover:shadow-md"
           >
             <span
@@ -153,7 +154,16 @@
           </button>
         </div>
 
-        <.form :let={f} id="slur-submission-form" for={@form} phx-submit="save" class="space-y-6">
+        <.form
+          :let={f}
+          id="slur-submission-form"
+          for={@form}
+          phx-submit="save"
+          phx-hook="UnsavedChangesHook"
+          data-slur-id={@slur && @slur.id}
+          data-show-unsaved-modal={show_modal("unsaved-changes-modal")}
+          class="space-y-6"
+        >
           <!-- What is the slur? -->
           <div>
             <label class="block text-sm font-semibold mb-1">
@@ -440,3 +450,27 @@
     </div>
   </div>
 </div>
+
+<.modal id="unsaved-changes-modal">
+  <h2 id="unsaved-changes-modal-title" class="text-lg font-semibold">Discard unsaved changes?</h2>
+  <p id="unsaved-changes-modal-description" class="mt-2 text-sm text-zinc-600">
+    You have edits in this form that haven't been saved. If you leave now, they will be lost.
+  </p>
+  <div class="mt-6 flex justify-end gap-3">
+    <button
+      type="button"
+      phx-click={hide_modal("unsaved-changes-modal")}
+      class="rounded-md border border-black/20 px-4 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-black/5"
+    >
+      Keep editing
+    </button>
+    <button
+      id="unsaved-changes-discard"
+      type="button"
+      phx-click={hide_modal("unsaved-changes-modal")}
+      class="rounded-md bg-[#bf0000] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#a00000]"
+    >
+      Discard changes
+    </button>
+  </div>
+</.modal>
