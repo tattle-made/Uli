@@ -7,42 +7,56 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
   alias UliCommunity.Repo
   alias UliCommunity.Languages
 
+  @sort_options [newest: "Newest First", oldest: "Oldest First"]
+
   @impl true
-  def mount(params, _session, socket) do
+  def mount(_params, _session, socket) do
     user = socket.assigns.current_user
+    socket = assign(socket, sort_by: :newest, sort_options: @sort_options)
 
     if user do
-      case params do
-        %{"id" => id} ->
-          # Edit mode
-          slur = Repo.get(CrowdsourcedSlur, id)
-
-          if slur && slur.contributor_user_id == user.id do
-            {:ok,
-             socket
-             |> assign(:page_title, "Edit Slur")
-             |> assign(:slur, slur)
-             |> assign(:mode, :edit)
-             |> assign(:language_options, Languages.select_options())
-             |> assign_my_contributions(user)
-             |> assign_form(slur)}
-          else
-            {:ok, redirect(socket, to: "/crowdsource-contributions")}
-          end
-
-        _ ->
-          # Create mode
-          {:ok,
-           socket
-           |> assign(:page_title, "Add Slur")
-           |> assign(:slur, nil)
-           |> assign(:mode, :create)
-           |> assign(:language_options, Languages.select_options())
-           |> assign_my_contributions(user)
-           |> assign_form(%CrowdsourcedSlur{})}
-      end
+      {:ok,
+       socket
+       |> assign(:contributions_search, "")
+       |> assign(:language_options, Languages.select_options())}
     else
       {:ok, redirect(socket, to: "/users/log_in")}
+    end
+  end
+
+  # Runs after mount and on every `<.link patch>`. mount does not re-run on a
+  # patch, so search and sort assigns are kept.
+  @impl true
+  def handle_params(params, _url, socket) do
+    user = socket.assigns.current_user
+    search = socket.assigns.contributions_search
+
+    case params do
+      %{"id" => id} ->
+        # Edit mode
+        slur = Repo.get(CrowdsourcedSlur, id)
+
+        if slur && slur.contributor_user_id == user.id do
+          {:noreply,
+           socket
+           |> assign(:page_title, "Edit Slur")
+           |> assign(:slur, slur)
+           |> assign(:mode, :edit)
+           |> assign_my_contributions(user, search)
+           |> assign_form(slur)}
+        else
+          {:noreply, redirect(socket, to: "/crowdsource-contributions")}
+        end
+
+      _ ->
+        # Create mode
+        {:noreply,
+         socket
+         |> assign(:page_title, "Add Slur")
+         |> assign(:slur, nil)
+         |> assign(:mode, :create)
+         |> assign_my_contributions(user, search)
+         |> assign_form(%CrowdsourcedSlur{})}
     end
   end
 
@@ -65,6 +79,11 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     end
   end
 
+  def handle_event("search", %{"search" => search_value}, socket) do
+    search = String.trim(search_value)
+    {:noreply, assign_my_contributions(socket, socket.assigns.current_user, search)}
+  end
+
   def handle_event("delete", _params, socket) do
     slur = socket.assigns.slur
 
@@ -81,16 +100,18 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
   end
 
   def handle_event("sort", %{"sort" => sort_value}, socket) do
-    sort_by =
-      case sort_value do
-        "newest" -> :newest
-        "oldest" -> :oldest
-      end
+    case Enum.find(@sort_options, fn {key, _} -> Atom.to_string(key) == sort_value end) do
+      {sort_by, _label} ->
+        %{current_user: user, contributions_search: search} = socket.assigns
 
-    {:noreply,
-     socket
-     |> assign(:sort_by, sort_by)
-     |> sort_my_contributions()}
+        {:noreply,
+         socket
+         |> assign(:sort_by, sort_by)
+         |> assign_my_contributions(user, search)}
+
+      nil ->
+        {:noreply, socket}
+    end
   end
 
   defp create_slur(slur_params, socket) do
@@ -125,13 +146,17 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     end
   end
 
-  defp assign_my_contributions(socket, user) do
-    {:ok, slurs} = UserContribution.get_crowdsourced_slur_by_user(user.id)
+  defp assign_my_contributions(socket, user, search \\ "") do
+    {:ok, slurs} =
+      UserContribution.list_crowdsourced_slurs_by_user(user.id,
+        search: search,
+        sort: Atom.to_string(socket.assigns.sort_by)
+      )
 
     socket
-    |> assign(:my_contributions, slurs)
-    |> assign(:sort_by, :newest)
-    |> sort_my_contributions()
+    |> assign(:contributions_search, search)
+    |> assign(:contributions_match_count, length(slurs))
+    |> assign(:my_contributions, maybe_pin_edited_slur(socket.assigns.slur, slurs))
   end
 
   defp toggle_sort_menu do
@@ -144,20 +169,17 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
     |> JS.set_attribute({"aria-expanded", "false"}, to: "#contribution-sort-button")
   end
 
-  defp sort_my_contributions(socket) do
-    direction =
-      case socket.assigns.sort_by do
-        :newest -> :desc
-        :oldest -> :asc
-      end
-
-    sorted =
-      socket.assigns.my_contributions
-      |> Enum.sort_by(& &1.id, direction)
-      |> Enum.sort_by(& &1.inserted_at, {direction, DateTime})
-
-    assign(socket, :my_contributions, sorted)
+  # In edit mode, a search term that does not match the slur being edited would
+  # otherwise drop it from the sidebar, hiding which record the form will update.
+  defp maybe_pin_edited_slur(%CrowdsourcedSlur{} = slur, slurs) do
+    if Enum.any?(slurs, &(&1.id == slur.id)) do
+      slurs
+    else
+      [slur | slurs]
+    end
   end
+
+  defp maybe_pin_edited_slur(nil, slurs), do: slurs
 
   defp assign_form(socket, %CrowdsourcedSlur{} = slur) do
     changeset = UserContribution.change_crowdsourced_slur(slur)
