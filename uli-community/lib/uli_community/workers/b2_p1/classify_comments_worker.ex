@@ -18,7 +18,7 @@ defmodule UliCommunity.Workers.B2P1.ClassifyCommentsWorker do
   # models stay comparable if this changes.
   @model "gpt-6.1-sol"
   # Bump this (and add priv/prompts/b2_p1/classify_<version>.txt) whenever the prompt changes.
-  @prompt_version "v1"
+  @prompt_version "v2"
   @batch_size 50
 
   @impl Oban.Worker

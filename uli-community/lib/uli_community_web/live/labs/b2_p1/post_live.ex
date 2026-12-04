@@ -141,9 +141,11 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
   end
 
   defp load_run(socket) do
-    %{post: post, run_id: run_id} = socket.assigns
+    %{post: post, channel: channel, run_id: run_id} = socket.assigns
     run = Enum.find(post.runs, &(&1.id == run_id)) || post.latest_run
-    comments = if run && run.status == :done, do: comment_rows(run), else: []
+    all_comments = if run && run.status == :done, do: comment_rows(run), else: []
+    # The creator's own comments are only shown in the raw dataset.
+    comments = Enum.reject(all_comments, &by_creator?(&1, channel))
 
     socket =
       if socket.assigns.selection_run_id == (run && run.id) do
@@ -154,12 +156,18 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
 
     assign(socket,
       run: run,
+      all_comments: all_comments,
       comments: comments,
       counts: count_categories(comments),
-      by_id: Map.new(comments, &{&1["id"], &1}),
+      # Includes the creator's comments, so replies to them can still show what they reply to.
+      by_id: Map.new(all_comments, &{&1["id"], &1}),
       replies: comments |> Enum.filter(& &1["parent_id"]) |> Enum.group_by(& &1["parent_id"])
     )
   end
+
+  # Keep in step with B2P1.category_counts/1, which leaves out the same comments.
+  defp by_creator?(comment, channel),
+    do: String.downcase(comment["author_username"] || "") == String.downcase(channel.handle)
 
   # The run's comments as the maps the templates use. Within a run, comments are keyed by
   # their platform ID, which is also what replies point to (parent_id).
@@ -246,7 +254,13 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
   defp view_ids(comments, category),
     do: comments |> Enum.filter(&(&1["category"] == category)) |> MapSet.new(& &1["id"])
 
-  defp visible_comments(comments, "all"), do: Enum.reject(comments, & &1["parent_id"])
+  # Replies are nested under their parent, unless the parent isn't listed (e.g. it's the
+  # creator's own comment); then they're shown on their own.
+  defp visible_comments(comments, "all") do
+    ids = view_ids(comments, "all")
+    Enum.reject(comments, &MapSet.member?(ids, &1["parent_id"]))
+  end
+
   defp visible_comments(comments, f), do: Enum.filter(comments, &(&1["category"] == f))
 
   def render(assigns) do
@@ -486,13 +500,13 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
       </div>
 
       <div
-        :if={@comments == []}
+        :if={@all_comments == []}
         class="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center text-sm text-zinc-500"
       >
         No comments available for this run in the demo dataset.
       </div>
 
-      <div :if={@comments != [] && @tab == "categorized"}>
+      <div :if={@all_comments != [] && @tab == "categorized"}>
         <%!-- Summary tiles double as filters --%>
         <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <.tile
@@ -524,6 +538,11 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
             class="text-emerald-700"
           />
         </div>
+
+        <% hidden = length(@all_comments) - length(@comments) %>
+        <p :if={hidden > 0} class="mb-3 text-xs text-zinc-500">
+          Comments by the author (@{@channel.handle}) are hidden ({hidden}). You can still see them in the Raw dataset tab.
+        </p>
 
         <p :if={Map.get(@counts, nil, 0) > 0} class="mb-3 text-xs text-zinc-500">
           {Map.get(@counts, nil)} comments weren't categorized by the LLM and show as "Not categorized".
@@ -578,7 +597,7 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
           <li :for={c <- visible_comments(@comments, @filter)}>
             <.comment_card
               comment={c}
-              parent={@filter != "all" && @by_id[c["parent_id"]]}
+              parent={@by_id[c["parent_id"]]}
               selected={MapSet.member?(@selected, c["id"])}
             />
 
@@ -614,11 +633,11 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
       </div>
 
       <div
-        :if={@comments != [] && @tab == "raw"}
+        :if={@all_comments != [] && @tab == "raw"}
         class="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
       >
         <p class="border-b border-zinc-100 px-4 py-2 text-xs text-zinc-500">
-          {length(@comments)} items as returned by the scraper ({scraper_label(@run.scraper)}).
+          {length(@all_comments)} items as returned by the scraper ({scraper_label(@run.scraper)}).
           Expand a row to see the full JSON.
         </p>
         <table class="min-w-full divide-y divide-zinc-100 text-sm">
@@ -633,7 +652,7 @@ defmodule UliCommunityWeb.Labs.B2P1.PostLive do
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-100">
-            <%= for c <- @comments do %>
+            <%= for c <- @all_comments do %>
               <tr class="align-top hover:bg-zinc-50">
                 <td class="px-4 py-2 font-mono text-xs text-zinc-500">
                   {c["id"]}

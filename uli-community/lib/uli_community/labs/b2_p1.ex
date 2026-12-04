@@ -286,11 +286,19 @@ defmodule UliCommunity.Labs.B2P1 do
     )
   end
 
-  @doc "Counts of current categories for a run, e.g. %{abusive: 2, neutral_spam: 80, nil => 3}."
+  @doc """
+  Counts of current categories for a run, e.g. %{abusive: 2, neutral_spam: 80, nil => 3}.
+  Leaves out the creator's own comments, which the pages don't show.
+  """
   def category_counts(run_id) do
     Repo.all(
       from c in Comments,
+        join: p in assoc(c, :post),
+        join: ch in assoc(p, :channel),
         where: c.run_id == ^run_id,
+        where:
+          is_nil(c.author_username) or
+            fragment("lower(?) != lower(?)", c.author_username, ch.handle),
         left_join: cl in subquery(latest_classifications()),
         on: cl.comment_id == c.id,
         group_by: cl.category,
