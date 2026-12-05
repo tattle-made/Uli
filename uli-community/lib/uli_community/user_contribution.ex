@@ -65,9 +65,9 @@ defmodule UliCommunity.UserContribution do
   end
 
   defp apply_sorting(query, search_params) do
-    case Keyword.get(search_params, :sort) do
+    case Keyword.get(search_params, :sort, "newest") do
       "oldest" -> order_by(query, [s], asc: s.inserted_at, asc: s.id)
-      _newest -> order_by(query, [s], desc: s.inserted_at, desc: s.id)
+      "newest" -> order_by(query, [s], desc: s.inserted_at, desc: s.id)
     end
   end
 

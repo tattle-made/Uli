@@ -34,7 +34,14 @@ defmodule UliCommunityWeb.CrowdsourceContributionsSearchParams do
       |> Enum.map(fn {key, value} -> {String.to_existing_atom(key), value} end)
       |> Keyword.validate(default_filter_params)
 
-    params |> convert_page_num_to_integer |> convert_categories_to_list
+    params |> convert_page_num_to_integer |> convert_categories_to_list |> validate_sort
+  end
+
+  defp validate_sort(params) do
+    Keyword.update!(params, :sort, fn
+      sort when sort in ["newest", "oldest"] -> sort
+      _unknown -> "newest"
+    end)
   end
 
   defp convert_page_num_to_integer(params_keyword) do

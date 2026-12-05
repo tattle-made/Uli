@@ -89,18 +89,12 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
   end
 
   def handle_event("sort", %{"sort" => sort_value}, socket) do
-    case Enum.find(@sort_options, fn {key, _} -> Atom.to_string(key) == sort_value end) do
-      {sort_by, _label} ->
-        %{current_user: user, contributions_search: search} = socket.assigns
+    %{current_user: user, contributions_search: search} = socket.assigns
 
-        {:noreply,
-         socket
-         |> assign(:sort_by, sort_by)
-         |> assign_my_contributions(user, search)}
-
-      nil ->
-        {:noreply, socket}
-    end
+    {:noreply,
+     socket
+     |> assign(:sort_by, String.to_existing_atom(sort_value))
+     |> assign_my_contributions(user, search)}
   end
 
   defp create_slur(slur_params, socket) do
