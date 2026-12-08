@@ -11,7 +11,7 @@ defmodule UliCommunityWeb.SlursController do
   def index(conn, _) do
     user = conn.assigns[:current_user]
 
-    case UserContribution.get_crowdsourced_slur_by_user(user.id) do
+    case UserContribution.list_crowdsourced_slurs_by_user(user.id) do
       {:ok, slurs} ->
         json(conn, %{message: "success", slurs: slurs})
 

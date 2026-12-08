@@ -28,6 +28,7 @@ import { BarChartHook } from "./hooks/bar_chart_hook.js";
 import { SourceBarChartHook } from "./hooks/source_bar_chart_hook.js";
 import { WeeklyLineChartHook } from "./hooks/weekly_line_chart_hook.js";
 import { ClusterBubbleChartHook } from "./hooks/cluster_bubble_chart_hook.js";
+import { UnsavedChangesHook } from "./hooks/unsaved_changes_hook.js";
 
 let csrfToken = document
   .querySelector("meta[name='csrf-token']")
@@ -40,6 +41,7 @@ Hooks.SourceBarChartHook = SourceBarChartHook
 Hooks.WeeklyLineChartHook = WeeklyLineChartHook
 Hooks.DateSelector = DateSelectorHook;
 Hooks.ClusterBubbleChartHook = ClusterBubbleChartHook;
+Hooks.UnsavedChangesHook = UnsavedChangesHook;
 
 let liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
