@@ -23,20 +23,24 @@
         </div>
         <div class="border-t border-[#d7cbbd] mb-4"></div>
 
-        <div class="mb-4">
+        <form id="contributions-search-form" phx-submit="search" class="mb-4">
+          <label for="contributions-search-input" class="sr-only">Search my contributions</label>
           <input
             type="text"
+            id="contributions-search-input"
+            name="search"
             placeholder="Search"
+            value={@contributions_search}
             class="w-full px-3 py-2 border border-gray-300 rounded text-sm transition-colors duration-150 hover:border-gray-400 focus:border-transparent focus:ring-2 focus:ring-orange-400"
           />
-        </div>
+        </form>
 
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div
             id="my-contributions-count"
             class="inline-flex h-7.5 shrink-0 items-center whitespace-nowrap rounded-full border border-[#d7cbbd] px-5 text-xs font-bold text-[#787169]"
           >
-            {length(@my_contributions)} Contributions
+            {@contributions_match_count} Contributions
           </div>
           <div class="relative" phx-click-away={hide_sort_menu()}>
             <button
@@ -45,11 +49,11 @@
               phx-click={toggle_sort_menu()}
               aria-controls="contribution-sort-menu"
               aria-expanded="false"
-              class="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-black/50 px-2.5 text-xs text-[#4e1818] transition-colors duration-150 hover:border-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              class="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-black/50 px-2.5 text-xs text-[#4e1818] transition-colors duration-150 hover:border-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               <svg
                 aria-hidden="true"
-                class="h-5 w-5 shrink-0"
+                class="h-4 w-4 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -63,7 +67,7 @@
               </svg>
               <span class="shrink-0 font-bold">Sort:</span>
               <span class="shrink-0 font-medium">
-                {if @sort_by == :newest, do: "Newest First", else: "Oldest First"}
+                {@sort_options[@sort_by]}
               </span>
               <svg
                 aria-hidden="true"
@@ -86,34 +90,20 @@
               class="hidden absolute right-0 z-20 mt-2 w-full min-w-max overflow-hidden rounded-lg border border-black/20 bg-[#efe2d2] py-1 shadow-sm"
             >
               <button
+                :for={{value, label} <- @sort_options}
                 type="button"
-                aria-pressed={to_string(@sort_by == :newest)}
+                aria-pressed={to_string(@sort_by == value)}
                 phx-click={
                   hide_sort_menu() |> JS.focus(to: "#contribution-sort-button") |> JS.push("sort")
                 }
-                phx-value-sort="newest"
+                phx-value-sort={value}
                 class={[
                   "flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#4e1818] hover:bg-white/50 focus-visible:bg-white/50 focus-visible:outline-none",
-                  if(@sort_by == :newest, do: "font-bold", else: "font-medium")
+                  if(@sort_by == value, do: "font-bold", else: "font-medium")
                 ]}
               >
-                <span>Newest First</span>
-                <.icon :if={@sort_by == :newest} name="hero-check" class="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-pressed={to_string(@sort_by == :oldest)}
-                phx-click={
-                  hide_sort_menu() |> JS.focus(to: "#contribution-sort-button") |> JS.push("sort")
-                }
-                phx-value-sort="oldest"
-                class={[
-                  "flex w-full items-center justify-between px-3 py-2 text-left text-xs text-[#4e1818] hover:bg-white/50 focus-visible:bg-white/50 focus-visible:outline-none",
-                  if(@sort_by == :oldest, do: "font-bold", else: "font-medium")
-                ]}
-              >
-                <span>Oldest First</span>
-                <.icon :if={@sort_by == :oldest} name="hero-check" class="h-4 w-4" />
+                <span>{label}</span>
+                <.icon :if={@sort_by == value} name="hero-check" class="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -121,9 +111,6 @@
         <div class="border-t border-[#d7cbbd] mb-4"></div>
 
         <div id="my-contributions-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
-          <p :if={@my_contributions == []} class="text-sm text-gray-500">
-            You haven't added any slurs yet.
-          </p>
           <.link
             :for={contribution <- @my_contributions}
             href={~p"/contribute-slur/#{contribution.id}"}
@@ -137,6 +124,11 @@
           >
             <div class="text-sm">{contribution.label}</div>
           </.link>
+          <p :if={@contributions_match_count == 0} class="text-sm text-gray-500">
+            {if @contributions_search == "",
+              do: "You haven't added any slurs yet.",
+              else: ~s(No contributions match "#{@contributions_search}".)}
+          </p>
         </div>
       </div>
     </div>
