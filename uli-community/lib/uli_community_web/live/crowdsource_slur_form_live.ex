@@ -99,11 +99,14 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLive do
 
   defp create_slur(slur_params, socket) do
     case UserContribution.create_crowdsourced_slur(slur_params) do
-      {:ok, _slur} ->
+      {:ok, slur} ->
         {:noreply,
          socket
+         |> clear_flash(:error)
          |> put_flash(:info, "Slur created successfully")
-         |> redirect(to: "/crowdsource-contributions")}
+         |> assign(:my_contributions, [slur | socket.assigns.my_contributions])
+         |> sort_my_contributions()
+         |> assign_form(%CrowdsourcedSlur{})}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply,

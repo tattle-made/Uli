@@ -10,15 +10,22 @@ defmodule UliCommunityWeb.CrowdsourceSlurFormLiveTest do
   setup :register_and_log_in_user
 
   describe "adding a slur" do
-    test "successfully adds a slur", %{conn: conn} do
+    test "successfully adds a slur", %{conn: conn, user: user} do
       conn
       |> visit(~p"/contribute-slur")
       |> assert_has("h1", text: "Add Slur")
       |> create_slur("Slur")
-      |> assert_path(~p"/crowdsource-contributions")
-      |> assert_has("#flash-info", "Success!")
-      |> assert_has("#crowdsource-slur-metadata-table tr", text: "Slur", count: 1)
-      |> assert_has("#crowdsource-slur-metadata-table tr", text: "nep", count: 1)
+      |> assert_path(~p"/contribute-slur")
+      |> assert_has("#flash-info", text: "Slur created successfully")
+      |> assert_has("#my-contributions-list a", text: "Slur", count: 1)
+      |> refute_has("input[name='crowdsourced_slur[label]'][value='Slur']")
+      |> create_slur("Another slur")
+      |> assert_path(~p"/contribute-slur")
+      |> assert_has("#my-contributions-list a", text: "Another slur", count: 1)
+      |> assert_has("#my-contributions-list a", text: "Slur", count: 1)
+
+      assert Repo.get_by(CrowdsourcedSlur, label: "Slur", contributor_user_id: user.id)
+      assert Repo.get_by(CrowdsourcedSlur, label: "Another slur", contributor_user_id: user.id)
     end
 
     test "shows errors when the slur text is missing", %{conn: conn} do
