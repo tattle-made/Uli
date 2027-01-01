@@ -25,18 +25,32 @@ let missedSlurListStatic = 'லூசு|கூFire';
 // These are words that are not replaced if part of 'slurList' and contain escape character
 let missedEscapedSlurListStatic = 'choo$iya';
 
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // Function to initialize/update the expression's
 async function initializeSlurReplaceExpressions(slurWords) {
     try {
-        const slurList = slurWords.map((wordObj) => wordObj.word);
+        const slurList = slurWords
+            .map((wordObj) => wordObj?.word)
+            .filter((word) => typeof word === 'string' && word.length > 0);
         console.log("Slur words fetched from DB", slurList.length);
 
-        // Sort and join slur list
-        const sortedSlurList = slurList.sort((a, b) => b.length - a.length).join('|');
-        expression = new RegExp(`(?:${sortedSlurList})`, 'gi');
+        // Sort, escape, and join slur list so metacharacters cannot break RegExp
+        const sortedSlurList = slurList
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp)
+            .join('|');
+        expression = sortedSlurList ? new RegExp(`(?:${sortedSlurList})`, 'gi') : null;
 
-        const sortedMissedList = missedSlurListStatic.split('|').sort((a, b) => b.length - a.length).join('|');
-        expressionStatic = new RegExp(`(?:${sortedMissedList})`, 'gi');
+        const sortedMissedList = missedSlurListStatic
+            .split('|')
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp)
+            .join('|');
+        expressionStatic = sortedMissedList ? new RegExp(`(?:${sortedMissedList})`, 'gi') : null;
 
         console.log('Expressions initialized with slurs.');
     } catch (error) {
@@ -46,14 +60,18 @@ async function initializeSlurReplaceExpressions(slurWords) {
 
 export function replaceSlur(sentence) {
     // Ensure expressions are initialized
-    if (!expression || !expressionStatic) {
+    if (expression === undefined || expressionStatic === undefined) {
         throw new Error('Expressions not initialized. Call initializeSlurReplaceExpressions first.');
     }
-    
-    sentence = sentence.replace(expression, generateMask);
-    sentence = sentence.replace(expressionStatic, generateMask);
+
+    if (expression) {
+        sentence = sentence.replace(expression, generateMask);
+    }
+    if (expressionStatic) {
+        sentence = sentence.replace(expressionStatic, generateMask);
+    }
     sentence = sentence.replace(missedEscapedSlurListStatic, generateMask);
-    
+
     return sentence;
 }
 
