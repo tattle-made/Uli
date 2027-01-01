@@ -52,7 +52,7 @@ export function replaceSlur(sentence) {
     
     sentence = sentence.replace(expression, generateMask);
     sentence = sentence.replace(expressionStatic, generateMask);
-    sentence = sentence.replace(missedEscapedSlurListStatic, generateMask);
+    sentence = sentence.replaceAll(missedEscapedSlurListStatic, generateMask);
     
     return sentence;
 }
